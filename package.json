@@ -1,0 +1,10 @@
+{
+  "name": "cron-helper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A small web page that explains a cron line and lists its next run times.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
