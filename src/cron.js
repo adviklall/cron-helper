@@ -128,8 +128,10 @@ export function nextRuns(expression, from, count = 5) {
   let d = start.getUTCDate();
   let h = start.getUTCHours();
   let mi = start.getUTCMinutes();
-  const years = 8 * n + 16;
-  const guard = start.getTime() + 1000 * 60 * 60 * 24 * 366 * years;
+  // The Gregorian calendar repeats every 400 years (146097 days), so a real
+  // match is never further away than that. A shorter window misses rare days,
+  // such as 29 February on a Monday, which can be 27 years apart.
+  const guard = start.getTime() + 1000 * 60 * 60 * 24 * 146097;
   let cursor = Date.UTC(y, mo - 1, d, h, mi, 0, 0);
   if (start.getTime() >= cursor) {
     cursor += 60 * 1000;
