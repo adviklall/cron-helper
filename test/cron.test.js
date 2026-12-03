@@ -80,6 +80,16 @@ test("leap day still fires", () => {
   ]);
 });
 
+test("sparse leap-day line from 2100 finds 2104 with a full-cycle search", () => {
+  assert.deepEqual(nextRuns("0 0 29 2 *", "2100-03-01T00:00:00Z", 1), [
+    "2104-02-29T00:00:00.000Z",
+  ]);
+});
+
+test("a line that never fires still throws after a full cycle", () => {
+  assert.throws(() => nextRuns("0 0 31 2 *", "2026-01-01T00:00:00Z", 2), /will not fire/);
+});
+
 test("century year 2100 is not a leap day", () => {
   assert.deepEqual(nextRuns("0 0 29 2 *", "2096-03-01T00:00:00Z", 2), [
     "2104-02-29T00:00:00.000Z",
