@@ -40,9 +40,13 @@ function parseField(raw, spec) {
     const stepSplit = part.split("/");
     if (stepSplit.length > 2) throw new CronError(`${spec.name} has a bad step`);
     const base = stepSplit[0];
-    const step = stepSplit.length === 2 ? Number(stepSplit[1]) : 1;
-    if (!Number.isInteger(step) || step < 1) {
-      throw new CronError(`${spec.name} step must be a positive integer`);
+    let step = 1;
+    if (stepSplit.length === 2) {
+      if (!/^\d+$/.test(stepSplit[1])) {
+        throw new CronError(`${spec.name} step must be a positive integer`);
+      }
+      step = Number(stepSplit[1]);
+      if (step < 1) throw new CronError(`${spec.name} step must be a positive integer`);
     }
     let start;
     let end;
@@ -92,8 +96,8 @@ export function parse(expression) {
     month: sets[3],
     dow: sets[4],
     raw: fields,
-    domRestricted: fields[2] !== "*",
-    dowRestricted: fields[4] !== "*",
+    domRestricted: !fields[2].includes("*"),
+    dowRestricted: !fields[4].includes("*"),
   };
 }
 
@@ -124,7 +128,8 @@ export function nextRuns(expression, from, count = 5) {
   let d = start.getUTCDate();
   let h = start.getUTCHours();
   let mi = start.getUTCMinutes();
-  const guard = start.getTime() + 1000 * 60 * 60 * 24 * 366 * 8;
+  const years = 8 * n + 16;
+  const guard = start.getTime() + 1000 * 60 * 60 * 24 * 366 * years;
   let cursor = Date.UTC(y, mo - 1, d, h, mi, 0, 0);
   if (start.getTime() >= cursor) {
     cursor += 60 * 1000;
@@ -218,6 +223,8 @@ function stepOf(set, min, max) {
   }
   const last = min + (sorted.length - 1) * step;
   if (last + step <= max) return null;
+  // Only call it "every N" when N tiles the field, so */7 is a list not a step.
+  if ((max - min + 1) % step !== 0) return null;
   return step;
 }
 
