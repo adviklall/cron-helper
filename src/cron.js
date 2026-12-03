@@ -82,9 +82,28 @@ function parseField(raw, spec) {
   return allowed;
 }
 
+// Named shortcuts (case-insensitive) expand to their five-field equivalent.
+const SHORTCUTS = {
+  "@yearly": "0 0 1 1 *",
+  "@annually": "0 0 1 1 *",
+  "@monthly": "0 0 1 * *",
+  "@weekly": "0 0 * * 0",
+  "@daily": "0 0 * * *",
+  "@midnight": "0 0 * * *",
+  "@hourly": "0 * * * *",
+};
+
 export function parse(expression) {
   if (typeof expression !== "string") throw new CronError("cron line must be text");
-  const fields = expression.trim().split(/\s+/);
+  const trimmed = expression.trim();
+  if (trimmed.startsWith("@")) {
+    const key = trimmed.toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(SHORTCUTS, key)) {
+      throw new CronError(`unknown shortcut '${trimmed}'`);
+    }
+    return parse(SHORTCUTS[key]);
+  }
+  const fields = trimmed.split(/\s+/);
   if (fields.length !== 5) {
     throw new CronError(`expected 5 fields, got ${fields.length}`);
   }
