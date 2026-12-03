@@ -134,3 +134,75 @@ test("describe weekdays at nine", () => {
 test("describe every fifteen minutes", () => {
   assert.equal(describe("*/15 * * * *"), "Every 15 minutes.");
 });
+
+// Shortcuts. Expected values worked by hand from 2026-03-06 (a Friday, 12:00 UTC).
+test("@daily and @hourly shortcuts", () => {
+  assert.deepEqual(nextRuns("@daily", "2026-03-06T12:00:00Z", 2), [
+    "2026-03-07T00:00:00.000Z",
+    "2026-03-08T00:00:00.000Z",
+  ]);
+  assert.deepEqual(nextRuns("@HOURLY", "2026-03-06T12:00:00Z", 2), [
+    "2026-03-06T13:00:00.000Z",
+    "2026-03-06T14:00:00.000Z",
+  ]);
+});
+
+test("@monthly, @yearly and @weekly shortcuts", () => {
+  assert.deepEqual(nextRuns("@monthly", "2026-03-06T12:00:00Z", 2), [
+    "2026-04-01T00:00:00.000Z",
+    "2026-05-01T00:00:00.000Z",
+  ]);
+  assert.deepEqual(nextRuns("@annually", "2026-03-06T12:00:00Z", 1), [
+    "2027-01-01T00:00:00.000Z",
+  ]);
+  assert.deepEqual(nextRuns("@weekly", "2026-03-06T12:00:00Z", 1), [
+    "2026-03-08T00:00:00.000Z",
+  ]);
+});
+
+test("an unknown @ shortcut is rejected", () => {
+  assert.throws(() => nextRuns("@reboot", "2026-03-06T12:00:00Z", 1), /unknown shortcut/);
+  assert.throws(() => describe("@sometimes"), /unknown shortcut/);
+});
+
+// Names: case-insensitive, ranges and lists, and Sunday as 0 or 7.
+test("day names in any case, and Sunday as 7", () => {
+  assert.deepEqual(nextRuns("0 9 * * sun", "2026-03-06T12:00:00Z", 1), [
+    "2026-03-08T09:00:00.000Z",
+  ]);
+  assert.deepEqual(nextRuns("0 9 * * 7", "2026-03-06T12:00:00Z", 1), [
+    "2026-03-08T09:00:00.000Z",
+  ]);
+  assert.deepEqual(nextRuns("0 9 * * Sun-Tue", "2026-03-06T12:00:00Z", 1), [
+    "2026-03-08T09:00:00.000Z",
+  ]);
+  assert.equal(describe("@daily"), describe("0 0 * * *"));
+  assert.equal(describe("@WEEKLY"), describe("0 0 * * 0"));
+});
+
+test("@yearly and @midnight match their five-field lines", () => {
+  const from = "2026-03-06T12:00:00Z";
+  assert.deepEqual(nextRuns("@yearly", from, 1), nextRuns("0 0 1 1 *", from, 1));
+  assert.deepEqual(nextRuns("@midnight", from, 2), nextRuns("0 0 * * *", from, 2));
+  assert.equal(describe("@yearly"), describe("0 0 1 1 *"));
+  assert.equal(describe("@midnight"), describe("0 0 * * *"));
+  assert.equal(describe("@MONTHLY"), describe("0 0 1 * *"));
+});
+
+test("a weekday name list is the named days only", () => {
+  assert.deepEqual(nextRuns("0 9 * * MON,WED", "2026-03-06T12:00:00Z", 2), [
+    "2026-03-09T09:00:00.000Z",
+    "2026-03-11T09:00:00.000Z",
+  ]);
+  assert.equal(describe("0 9 * * MON,WED"), "At 09:00 on Monday and Wednesday.");
+});
+
+test("month names in lists and ranges, any case", () => {
+  assert.deepEqual(nextRuns("0 9 * JAN,jun MON-fri", "2026-01-01T00:00:00Z", 1), [
+    "2026-01-05T09:00:00.000Z",
+  ]);
+  assert.deepEqual(nextRuns("0 0 1 Mar-Apr *", "2026-03-02T00:00:00Z", 2), [
+    "2026-04-01T00:00:00.000Z",
+    "2027-03-01T00:00:00.000Z",
+  ]);
+});
