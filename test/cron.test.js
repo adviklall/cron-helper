@@ -198,8 +198,9 @@ test("a weekday name list is the named days only", () => {
 });
 
 test("month names in lists and ranges, any case", () => {
+  // 2026-01-01 is a Thursday, so the weekday range already matches that morning.
   assert.deepEqual(nextRuns("0 9 * JAN,jun MON-fri", "2026-01-01T00:00:00Z", 1), [
-    "2026-01-05T09:00:00.000Z",
+    "2026-01-01T09:00:00.000Z",
   ]);
   assert.deepEqual(nextRuns("0 0 1 Mar-Apr *", "2026-03-02T00:00:00Z", 2), [
     "2026-04-01T00:00:00.000Z",
