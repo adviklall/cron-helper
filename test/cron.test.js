@@ -13,3 +13,82 @@ test("weekdays at nine, starting on a Friday afternoon", () => {
     "2026-03-10T09:00:00.000Z",
   ]);
 });
+
+test("star and step every 15 minutes", () => {
+  assert.deepEqual(nextRuns("*/15 * * * *", "2026-01-01T00:00:00Z", 3), [
+    "2026-01-01T00:15:00.000Z",
+    "2026-01-01T00:30:00.000Z",
+    "2026-01-01T00:45:00.000Z",
+  ]);
+});
+
+test("lists of minutes and hours", () => {
+  assert.deepEqual(nextRuns("0,30 9,17 * * *", "2026-04-01T09:00:00Z", 3), [
+    "2026-04-01T09:30:00.000Z",
+    "2026-04-01T17:00:00.000Z",
+    "2026-04-01T17:30:00.000Z",
+  ]);
+});
+
+test("range with a step", () => {
+  assert.deepEqual(nextRuns("0 9-17/2 * * *", "2026-04-01T00:00:00Z", 3), [
+    "2026-04-01T09:00:00.000Z",
+    "2026-04-01T11:00:00.000Z",
+    "2026-04-01T13:00:00.000Z",
+  ]);
+});
+
+test("day of month or day of week", () => {
+  const runs = nextRuns("0 0 1 * 5", "2026-02-28T00:00:00Z", 3);
+  assert.deepEqual(runs, [
+    "2026-03-01T00:00:00.000Z",
+    "2026-03-06T00:00:00.000Z",
+    "2026-03-13T00:00:00.000Z",
+  ]);
+});
+
+test("strictly after from, not equal", () => {
+  assert.deepEqual(nextRuns("0 9 * * *", "2026-05-01T09:00:00Z", 1), [
+    "2026-05-02T09:00:00.000Z",
+  ]);
+});
+
+test("sunday is both 0 and 7", () => {
+  assert.deepEqual(nextRuns("0 12 * * 7", "2026-03-01T00:00:00Z", 1), [
+    "2026-03-01T12:00:00.000Z",
+  ]);
+});
+
+test("invalid line names the problem", () => {
+  assert.throws(() => nextRuns("0 9 * *", "2026-01-01T00:00:00Z", 1), /5 fields/);
+  assert.throws(() => nextRuns("60 9 * * *", "2026-01-01T00:00:00Z", 1), /minute/);
+  assert.throws(() => describe("not a cron"), /5 fields/);
+});
+
+test("impossible day of month will not fire", () => {
+  assert.throws(() => nextRuns("0 0 31 2 *", "2026-01-01T00:00:00Z", 1), /will not fire/);
+});
+
+test("leap day still fires", () => {
+  assert.deepEqual(nextRuns("0 0 29 2 *", "2027-01-01T00:00:00Z", 1), [
+    "2028-02-29T00:00:00.000Z",
+  ]);
+});
+
+test("month and weekday names are case insensitive", () => {
+  assert.deepEqual(nextRuns("0 9 * JAN MON", "2026-01-01T00:00:00Z", 1), [
+    "2026-01-05T09:00:00.000Z",
+  ]);
+  assert.equal(
+    describe("0 9 * jan MON-fri"),
+    "At 09:00 in January on Monday through Friday."
+  );
+});
+
+test("describe weekdays at nine", () => {
+  assert.equal(describe("0 9 * * 1-5"), "At 09:00 on Monday through Friday.");
+});
+
+test("describe every fifteen minutes", () => {
+  assert.equal(describe("*/15 * * * *"), "Every 15 minutes.");
+});
