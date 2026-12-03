@@ -110,10 +110,10 @@ function matchesDay(cron, year, month, day) {
   const domOk = day <= dim && cron.dom.has(day);
   const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const dowOk = cron.dow.has(dow);
+  // Both day fields restricted (neither text contains "*"): either may match.
+  // Otherwise both must match. A "*" still fills the set, so "*/2" stays a filter.
   if (cron.domRestricted && cron.dowRestricted) return domOk || dowOk;
-  if (cron.domRestricted) return domOk;
-  if (cron.dowRestricted) return dowOk;
-  return day <= dim;
+  return domOk && dowOk;
 }
 
 export function nextRuns(expression, from, count = 5) {
