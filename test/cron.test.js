@@ -39,6 +39,7 @@ test("range with a step", () => {
 });
 
 test("day of month or day of week", () => {
+  // 2026-03-01 is Sunday; 13th is Friday. Both DOM 1 and Friday match.
   const runs = nextRuns("0 0 1 * 5", "2026-02-28T00:00:00Z", 3);
   assert.deepEqual(runs, [
     "2026-03-01T00:00:00.000Z",
