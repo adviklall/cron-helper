@@ -71,9 +71,40 @@ test("impossible day of month will not fire", () => {
 });
 
 test("leap day still fires", () => {
-  assert.deepEqual(nextRuns("0 0 29 2 *", "2027-01-01T00:00:00Z", 1), [
+  assert.deepEqual(nextRuns("0 0 29 2 *", "2027-01-01T00:00:00Z", 5), [
     "2028-02-29T00:00:00.000Z",
+    "2032-02-29T00:00:00.000Z",
+    "2036-02-29T00:00:00.000Z",
+    "2040-02-29T00:00:00.000Z",
+    "2044-02-29T00:00:00.000Z",
   ]);
+});
+
+test("century year 2100 is not a leap day", () => {
+  assert.deepEqual(nextRuns("0 0 29 2 *", "2096-03-01T00:00:00Z", 2), [
+    "2104-02-29T00:00:00.000Z",
+    "2108-02-29T00:00:00.000Z",
+  ]);
+});
+
+test("a stepped day field that still contains a star is ANDed with the weekday", () => {
+  // Day-of-month */2 starts at 1, so odd days. Mondays in March 2026: 9 and 23.
+  assert.deepEqual(nextRuns("0 0 */2 * 1", "2026-03-01T00:00:00Z", 2), [
+    "2026-03-09T00:00:00.000Z",
+    "2026-03-23T00:00:00.000Z",
+  ]);
+});
+
+test("a step must be plain decimal digits", () => {
+  assert.throws(() => nextRuns("*/0x2 * * * *", "2026-01-01T00:00:00Z", 1), /step/);
+  assert.throws(() => nextRuns("*/1e2 * * * *", "2026-01-01T00:00:00Z", 1), /step/);
+  assert.throws(() => nextRuns("*/0 * * * *", "2026-01-01T00:00:00Z", 1), /step/);
+});
+
+test("a step that does not tile the minute field is listed, not called every N", () => {
+  const text = describe("*/7 * * * *");
+  assert.equal(text.includes("Every 7 minutes"), false);
+  assert.equal(text.startsWith("At minute 0, 7, 14"), true);
 });
 
 test("month and weekday names are case insensitive", () => {
