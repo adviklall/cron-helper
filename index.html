@@ -4,9 +4,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cron helper</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+    input, button { font: inherit; }
+    #expr { width: 100%; box-sizing: border-box; padding: 0.5rem; }
+    button { margin-top: 0.6rem; padding: 0.4rem 0.8rem; }
+    .error { color: #9b1c1c; }
+    ul { padding-left: 1.2rem; }
+  </style>
 </head>
 <body>
   <h1>Cron helper</h1>
-  <p>Coming soon.</p>
+  <p>Paste a five-field cron line. Times are UTC.</p>
+  <label for="expr">Cron line</label>
+  <input id="expr" type="text" value="0 9 * * 1-5" autocomplete="off" spellcheck="false">
+  <label for="from">Start from (optional, UTC)</label>
+  <input id="from" type="text" placeholder="2026-03-06T12:00:00Z">
+  <button id="go" type="button">Explain</button>
+  <p id="english"></p>
+  <ul id="runs"></ul>
+  <script type="module">
+    import { nextRuns, describe } from "./src/cron.js";
+    const expr = document.getElementById("expr");
+    const fromBox = document.getElementById("from");
+    const english = document.getElementById("english");
+    const runs = document.getElementById("runs");
+    function show() {
+      english.className = "";
+      runs.replaceChildren();
+      const line = expr.value.trim();
+      if (!line) {
+        english.textContent = "Type a cron line.";
+        return;
+      }
+      try {
+        english.textContent = describe(line);
+        const from = fromBox.value.trim() || new Date().toISOString();
+        for (const iso of nextRuns(line, from, 5)) {
+          const li = document.createElement("li");
+          li.textContent = iso;
+          runs.append(li);
+        }
+      } catch (err) {
+        english.className = "error";
+        english.textContent = err && err.message ? err.message : String(err);
+      }
+    }
+    document.getElementById("go").addEventListener("click", show);
+    expr.addEventListener("keydown", (e) => { if (e.key === "Enter") show(); });
+    show();
+  </script>
 </body>
 </html>
